@@ -14,9 +14,9 @@ from .scanner import scan_elf
 
 
 def format_text(report: ScanReport, limit: int) -> str:
-    lines = [
+      lines = [
+        f"ropfind {__version__} :: {report.bits}-bit {report.architecture} :: entry {hex(report.entry_point)}",
         f"{report.executable_segments} executable segment(s), {len(report.gadgets)} unique gadget(s)",
-        "%d executable segment(s), %d unique gadget(s)" % (report.executable_segments, len(report.gadgets)),
     ]
     for gadget in report.gadgets[:limit]:
         lines.append(
