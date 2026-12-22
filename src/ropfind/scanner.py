@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from .elf import parse_elf
 from .models import Gadget, ScanReport
 
 X86_REGS = ("rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi")
 
 
-def _x86_pop(code: bytes, offset: int) -> Optional[tuple[str, int]]:
+def _x86_pop(code: bytes, offset: int) -> tuple[str, int] | None:
     if offset >= len(code):
         return None
     if code[offset] == 0x41 and offset + 1 < len(code) and 0x58 <= code[offset + 1] <= 0x5F:
@@ -20,15 +18,15 @@ def _x86_pop(code: bytes, offset: int) -> Optional[tuple[str, int]]:
     return None
 
 
-def _x86_ret(code: bytes, offset: int) -> Optional[tuple[str, int]]:
+def _x86_ret(code: bytes, offset: int) -> tuple[str, int] | None:
     if offset < len(code) and code[offset] == 0xC3:
         return "ret", 1
     if offset + 2 < len(code) and code[offset] == 0xC2:
-        return "ret 0x%x" % int.from_bytes(code[offset + 1 : offset + 3], "little"), 3
+        return "ret 0x{:x}".format(int.from_bytes(code[offset + 1 : offset + 3], "little")), 3
     return None
 
 
-def _rv_instruction(code: bytes, offset: int, bits: int) -> Optional[tuple[str, int, str]]:
+def _rv_instruction(code: bytes, offset: int, bits: int) -> tuple[str, int, str] | None:
     """Return (mnemonic, length, operation), understanding the useful RISC-V subset."""
     if offset + 2 > len(code):
         return None
