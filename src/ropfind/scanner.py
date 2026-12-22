@@ -12,7 +12,7 @@ def _x86_pop(code: bytes, offset: int) -> tuple[str, int] | None:
     if offset >= len(code):
         return None
     if code[offset] == 0x41 and offset + 1 < len(code) and 0x58 <= code[offset + 1] <= 0x5F:
-        return "r%d" % (8 + code[offset + 1] - 0x58), 2
+        return f"r{8 + code[offset + 1] - 0x58}", 2
     if 0x58 <= code[offset] <= 0x5F:
         return X86_REGS[code[offset] - 0x58], 1
     return None
@@ -37,11 +37,11 @@ def _rv_instruction(code: bytes, offset: int, bits: int) -> tuple[str, int, str]
         if half & 0xE003 == 0x4002:  # c.lwsp rd, uimm(sp)
             rd = (half >> 7) & 0x1F
             imm = (((half >> 12) & 1) << 5) | (((half >> 4) & 7) << 2) | (((half >> 2) & 3) << 6)
-            return "lw x%d, 0x%x(sp)" % (rd, imm), 2, "load-sp:%d" % rd
+           return f"lw x{rd}, 0x{imm:x}(sp)", 2, f"load-sp:{rd}"
         if bits == 64 and half & 0xE003 == 0x6002:  # c.ldsp rd, uimm(sp)
             rd = (half >> 7) & 0x1F
             imm = (((half >> 12) & 1) << 5) | (((half >> 5) & 3) << 3) | (((half >> 2) & 7) << 6)
-            return "ld x%d, 0x%x(sp)" % (rd, imm), 2, "load-sp:%d" % rd
+          return f"{mnemonic} x{rd}, {imm}(sp)", 4, f"load-sp:{rd}"
         return None
     if offset + 4 > len(code):
         return None
@@ -64,7 +64,7 @@ def _rv_instruction(code: bytes, offset: int, bits: int) -> tuple[str, int, str]
         imm = (word >> 20) & 0xFFF
         if imm & 0x800:
             imm -= 0x1000
-        return "addi sp, sp, %d" % imm, 4, "stack-adjust"
+       return f"addi sp, sp, {imm}", 4, "stack-adjust"
     return None
 
 

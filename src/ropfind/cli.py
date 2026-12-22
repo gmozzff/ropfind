@@ -15,16 +15,16 @@ from .scanner import scan_elf
 
 def format_text(report: ScanReport, limit: int) -> str:
     lines = [
-        f"ropfind {__version__} :: {report.bits}-bit {report.architecture} :: entry {hex(report.entry_point)}",
+        f"{report.executable_segments} executable segment(s), {len(report.gadgets)} unique gadget(s)",
         "%d executable segment(s), %d unique gadget(s)" % (report.executable_segments, len(report.gadgets)),
     ]
     for gadget in report.gadgets[:limit]:
         lines.append(
             "%s  %-10s  %-24s  %s"
-            % (hex(gadget.address), gadget.kind, "; ".join(gadget.instructions), gadget.raw_bytes.hex())
+            f"{hex(gadget.address)}  {gadget.kind:<10}  {'; '.join(gadget.instructions):<24}  {gadget.raw_bytes.hex()}"
         )
     if len(report.gadgets) > limit:
-        lines.append("... %d more gadget(s); use --limit to adjust." % (len(report.gadgets) - limit))
+        lines.append(f"... {len(report.gadgets) - limit} more gadget(s); use --limit to adjust.")
     return "\n".join(lines)
 
 
