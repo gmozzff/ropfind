@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ropfind"
+version = "0.1.0"
+description = "A dependency-free heuristic ROP gadget scanner for x86-64 and RISC-V ELF files."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+authors = [{name = "gmozzff"}]
+keywords = ["elf", "rop", "reverse-engineering", "ctf", "risc-v", "x86-64"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Security",
+  "Topic :: Software Development :: Disassemblers",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff==0.17.7"]
+
+[project.scripts]
+ropfind = "ropfind.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gmozzff/ropfind"
+Repository = "https://github.com/gmozzff/ropfind"
+Issues = "https://github.com/gmozzff/ropfind/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py39"
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

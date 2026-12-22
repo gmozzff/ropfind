@@ -1,0 +1,27 @@
+name: Bug report
+description: Report an incorrect result or a failure on an ELF file.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not upload binaries or data you do not have permission to share. Remove secrets and private data from any reproducer.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Include the command and a minimal synthetic or redistributable input description.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ropfind and Python versions
+    validations:
+      required: true
