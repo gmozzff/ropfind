@@ -6,4 +6,4 @@ from .scanner import scan_elf
 
 __version__ = "0.1.0"
 
-__all__ = ["ELFError", "Gadget", "ScanReport", "parse_elf", "scan_elf", "__version__"]
+__all__ = ["ELFError", "Gadget", "ScanReport", "__version__", "parse_elf", "scan_elf"]

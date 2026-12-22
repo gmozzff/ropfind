@@ -54,9 +54,8 @@ class TestELFParser(unittest.TestCase):
 
     def test_rejects_malformed_and_unsupported_headers(self) -> None:
         for raw in (b"", b"not ELF", b"\x7fELF\x02\x01\x01" + b"\x00" * 30):
-            with self.subTest(raw=raw):
-                with self.assertRaises(ELFError):
-                    parse_elf(raw)
+            with self.subTest(raw=raw), self.assertRaises(ELFError):
+                parse_elf(raw)
         wrong_machine = bytearray(_elf64_x86(b"\xc3"))
         struct.pack_into("<H", wrong_machine, 18, 3)
         with self.assertRaises(ELFError):
