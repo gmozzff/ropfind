@@ -14,13 +14,12 @@ from .scanner import scan_elf
 
 
 def format_text(report: ScanReport, limit: int) -> str:
-      lines = [
+    lines = [
         f"ropfind {__version__} :: {report.bits}-bit {report.architecture} :: entry {hex(report.entry_point)}",
         f"{report.executable_segments} executable segment(s), {len(report.gadgets)} unique gadget(s)",
     ]
     for gadget in report.gadgets[:limit]:
         lines.append(
-            "%s  %-10s  %-24s  %s"
             f"{hex(gadget.address)}  {gadget.kind:<10}  {'; '.join(gadget.instructions):<24}  {gadget.raw_bytes.hex()}"
         )
     if len(report.gadgets) > limit:

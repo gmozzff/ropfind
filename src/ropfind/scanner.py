@@ -37,11 +37,11 @@ def _rv_instruction(code: bytes, offset: int, bits: int) -> tuple[str, int, str]
         if half & 0xE003 == 0x4002:  # c.lwsp rd, uimm(sp)
             rd = (half >> 7) & 0x1F
             imm = (((half >> 12) & 1) << 5) | (((half >> 4) & 7) << 2) | (((half >> 2) & 3) << 6)
-           return f"lw x{rd}, 0x{imm:x}(sp)", 2, f"load-sp:{rd}"
+            return f"lw x{rd}, 0x{imm:x}(sp)", 2, f"load-sp:{rd}"
         if bits == 64 and half & 0xE003 == 0x6002:  # c.ldsp rd, uimm(sp)
             rd = (half >> 7) & 0x1F
             imm = (((half >> 12) & 1) << 5) | (((half >> 5) & 3) << 3) | (((half >> 2) & 7) << 6)
-          return f"{mnemonic} x{rd}, {imm}(sp)", 4, f"load-sp:{rd}"
+            return f"ld x{rd}, 0x{imm:x}(sp)", 2, f"load-sp:{rd}"
         return None
     if offset + 4 > len(code):
         return None
@@ -59,12 +59,12 @@ def _rv_instruction(code: bytes, offset: int, bits: int) -> tuple[str, int, str]
         if imm & 0x800:
             imm -= 0x1000
         mnemonic = "ld" if funct3 == 3 else "lw"
-        return "%s x%d, %d(sp)" % (mnemonic, rd, imm), 4, "load-sp:%d" % rd
+        return f"{mnemonic} x{rd}, {imm}(sp)", 4, f"load-sp:{rd}"
     if opcode == 0x13 and funct3 == 0 and rd == 2 and rs1 == 2:  # addi sp, sp, imm
         imm = (word >> 20) & 0xFFF
         if imm & 0x800:
             imm -= 0x1000
-       return f"addi sp, sp, {imm}", 4, "stack-adjust"
+        return f"addi sp, sp, {imm}", 4, "stack-adjust"
     return None
 
 
