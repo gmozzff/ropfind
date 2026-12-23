@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ropfind"
-version = "0.1.0"
+version = "0.2.0"
 description = "A dependency-free heuristic ROP gadget scanner for x86-64 and RISC-V ELF files."
 readme = "README.md"
 requires-python = ">=3.9"

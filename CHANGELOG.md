@@ -1,11 +1,8 @@
 # Changelog
 
-All notable changes to this project are documented here.
-
-## [0.1.0] - 2026-12-22
+## [0.2.0]
 
 ### Added
-
-- Dependency-free parsing of little-endian ELF32/ELF64 executable load segments.
-- Heuristic x86-64 and RISC-V gadget scanning with text, JSON, and pwntools-oriented output.
-- Synthetic ELF, malformed input, filter, and CLI integration tests.
+- AArch64 (`EM_AARCH64`) ELF parsing and gadget scanner (`ret`, `svc #0`, `ldp`/`ldr`/`add sp`).
+- x86 `int 0x80` syscall gadget detection.
+- `--contains` substring filter, `--bad-bytes` address filtering, and `--format markdown` output.
