@@ -10,6 +10,7 @@ ELF_MAGIC = b"\x7fELF"
 PT_LOAD = 1
 PF_X = 1
 EM_X86_64 = 62
+EM_AARCH64 = 183
 EM_RISCV = 243
 
 
@@ -46,6 +47,10 @@ def parse_elf(data: bytes) -> ELFImage:
         architecture = "x86_64"
         ph_format = "<IIQQQQQQ"
         ph_min_size = 56
+    elif machine == EM_AARCH64 and bits == 64:
+        architecture = "aarch64"
+        ph_format = "<IIQQQQQQ"
+        ph_min_size = 56
     elif machine == EM_RISCV:
         architecture = "riscv32" if bits == 32 else "riscv64"
         ph_format = "<IIIIIIII" if bits == 32 else "<IIQQQQQQ"
@@ -68,9 +73,9 @@ def parse_elf(data: bytes) -> ELFImage:
         offset = ph_offset + index * ph_entry_size
         values = struct.unpack_from(ph_format, data, offset)
         if bits == 32:
-            p_type, p_offset, p_vaddr, _p_paddr, p_filesz, p_memsz, p_flags, _p_align = values
+            p_type, p_offset, p_vaddr, _p_paddr, p_filesz, p_memsz, p_flags, _align = values
         else:
-            p_type, p_flags, p_offset, p_vaddr, _p_paddr, p_filesz, p_memsz, _p_align = values
+            p_type, p_flags, p_offset, p_vaddr, _p_paddr, p_filesz, p_memsz, _align = values
         if p_type != PT_LOAD:
             continue
         if p_filesz > p_memsz:

@@ -147,6 +147,18 @@ class TestGadgetScanner(unittest.TestCase):
         self.assertTrue(any(g.kind == "pop-ret" and g.raw_bytes == b"\x82\x60\x82\x80" for g in compressed.gadgets))
 
 
+    def test_aarch64_gadgets_and_int80(self) -> None:
+        a64_payload = struct.pack("<IIII", 0xA8C17BFD, 0xD65F03C0, 0xD4000001, 0xD65F03C0)
+        image = bytearray(_elf64_x86(a64_payload))
+        struct.pack_into("<H", image, 18, 183)
+        report = scan_elf(bytes(image))
+        self.assertEqual((report.architecture, report.bits), ("aarch64", 64))
+        self.assertTrue(any(g.kind == "pop-ret" and "ldp x29, x30" in g.instructions[0] for g in report.gadgets))
+        self.assertTrue(any(g.kind == "syscall" and g.instructions == ("svc #0", "ret") for g in report.gadgets))
+
+        x86_report = scan_elf(_elf64_x86(b"\xcd\x80\xc3"))
+        self.assertTrue(any(g.kind == "syscall" and g.instructions == ("int 0x80", "ret") for g in x86_report.gadgets))
+
 class TestCLI(unittest.TestCase):
     def test_json_and_pwntools_rendering(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
