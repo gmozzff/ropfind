@@ -21,8 +21,7 @@ def _parse_bad_bytes(spec: str | None) -> frozenset[int]:
         cleaned = token.strip().lower()
         if not cleaned:
             continue
-        if cleaned.startswith("0x"):
-            cleaned = cleaned[2:]
+        cleaned = cleaned.removeprefix("0x")
         try:
             value = int(cleaned, 16)
         except ValueError as exc:
