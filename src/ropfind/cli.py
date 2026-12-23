@@ -9,8 +9,54 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .models import ELFError, ScanReport
+from .models import ELFError, Gadget, ScanReport
 from .scanner import scan_elf
+
+
+def _parse_bad_bytes(spec: str | None) -> frozenset[int]:
+    if not spec:
+        return frozenset()
+    result: set[int] = set()
+    for token in spec.split(","):
+        cleaned = token.strip().lower()
+        if not cleaned:
+            continue
+        if cleaned.startswith("0x"):
+            cleaned = cleaned[2:]
+        try:
+            value = int(cleaned, 16)
+        except ValueError as exc:
+            raise ValueError(f"Invalid hex byte in --bad-bytes: {token!r}") from exc
+        if not 0 <= value <= 0xFF:
+            raise ValueError(f"Byte out of range 0x00-0xff in --bad-bytes: {token!r}")
+        result.add(value)
+    return frozenset(result)
+
+
+def _address_has_bad_byte(address: int, bits: int, bad_bytes: frozenset[int]) -> bool:
+    if not bad_bytes:
+        return False
+    width = 4 if bits == 32 else 8
+    raw = address.to_bytes(width, "little", signed=False)
+    return any(byte in bad_bytes for byte in raw)
+
+
+def _filter_report(report: ScanReport, contains: str | None, bad_bytes: frozenset[int]) -> ScanReport:
+    needle = contains.lower() if contains else None
+    filtered: list[Gadget] = []
+    for gadget in report.gadgets:
+        if needle and needle not in "; ".join(gadget.instructions).lower():
+            continue
+        if _address_has_bad_byte(gadget.address, report.bits, bad_bytes):
+            continue
+        filtered.append(gadget)
+    return ScanReport(
+        report.architecture,
+        report.bits,
+        report.entry_point,
+        report.executable_segments,
+        tuple(filtered),
+    )
 
 
 def format_text(report: ScanReport, limit: int) -> str:
@@ -24,6 +70,26 @@ def format_text(report: ScanReport, limit: int) -> str:
         )
     if len(report.gadgets) > limit:
         lines.append(f"... {len(report.gadgets) - limit} more gadget(s); use --limit to adjust.")
+    return "\n".join(lines)
+
+
+def format_markdown(report: ScanReport, limit: int) -> str:
+    lines = [
+        f"# ropfind {__version__} Report",
+        "",
+        f"- **Architecture**: `{report.bits}-bit {report.architecture}`",
+        f"- **Entry point**: `{hex(report.entry_point)}`",
+        f"- **Executable segments**: {report.executable_segments}",
+        f"- **Unique gadgets**: {len(report.gadgets)}",
+        "",
+        "| Address | Kind | Instructions | Bytes |",
+        "| --- | --- | --- | --- |",
+    ]
+    for gadget in report.gadgets[:limit]:
+        inst = "; ".join(gadget.instructions).replace("|", "\\|")
+        lines.append(f"| `{hex(gadget.address)}` | `{gadget.kind}` | `{inst}` | `{gadget.raw_bytes.hex()}` |")
+    if len(report.gadgets) > limit:
+        lines.append(f"\n*Truncated: showing {limit} of {len(report.gadgets)} gadgets.*")
     return "\n".join(lines)
 
 
@@ -54,7 +120,7 @@ def format_json(report: ScanReport, limit: int) -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ropfind",
-        description="Find common x86-64 and RISC-V ROP byte patterns in executable ELF segments.",
+        description="Find common x86-64, AArch64, and RISC-V ROP byte patterns in executable ELF segments.",
     )
     parser.add_argument("elf", help="Path to a little-endian ELF32 or ELF64 file.")
     parser.add_argument(
@@ -63,11 +129,18 @@ def build_parser() -> argparse.ArgumentParser:
         default="all",
         help="Gadget class to report (default: all).",
     )
-    parser.add_argument("--max-pops", type=int, default=3, help="Maximum pop/load operations in a stack-restore gadget (1-16).")
+    parser.add_argument(
+        "--max-pops", type=int, default=3, help="Maximum pop/load operations in a stack-restore gadget (1-16)."
+    )
     parser.add_argument("--max-bytes", type=int, default=32, help="Maximum gadget byte length (2-256).")
+    parser.add_argument("--contains", help="Case-insensitive substring filter on gadget instruction text.")
+    parser.add_argument("--bad-bytes", help="Comma-separated hex bytes to exclude from gadget addresses (e.g. 0a,0d).")
     parser.add_argument("--limit", type=int, default=1000, help="Maximum number of gadgets to render (default: 1000).")
     parser.add_argument(
-        "--format", choices=("text", "json", "pwntools"), default="text", help="Output format (default: text)."
+        "--format",
+        choices=("text", "json", "pwntools", "markdown"),
+        default="text",
+        help="Output format (default: text).",
     )
     parser.add_argument("-o", "--output", help="Write the report to this file instead of stdout.")
     parser.add_argument("-V", "--version", action="version", version="%(prog)s " + __version__)
@@ -80,8 +153,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.limit < 0:
         parser.error("--limit must be zero or greater")
     try:
+        bad_bytes = _parse_bad_bytes(args.bad_bytes)
         data = Path(args.elf).read_bytes()
         report = scan_elf(data, kind=args.kind, max_pops=args.max_pops, max_bytes=args.max_bytes)
+        if args.contains or bad_bytes:
+            report = _filter_report(report, args.contains, bad_bytes)
     except (OSError, ELFError, ValueError) as exc:
         print(f"ropfind: error: {exc}", file=sys.stderr)
         return 1
@@ -90,6 +166,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         rendered = format_json(report, args.limit)
     elif args.format == "pwntools":
         rendered = format_pwntools(report, args.elf, args.limit)
+    elif args.format == "markdown":
+        rendered = format_markdown(report, args.limit)
     else:
         rendered = format_text(report, args.limit)
 

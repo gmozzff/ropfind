@@ -227,5 +227,22 @@ class TestCLI(unittest.TestCase):
             self.assertIn("must not replace the input ELF", stderr.getvalue())
 
 
+    def test_contains_bad_bytes_and_markdown_output(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            elf_path = Path(tmpdir) / "fixture.elf"
+            elf_path.write_bytes(_elf64_x86(b"\x5f\xc3\x5e\xc3"))
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                self.assertEqual(main([str(elf_path), "--contains", "pop rdi", "--format", "markdown"]), 0)
+            rendered = stdout.getvalue()
+            self.assertIn("# ropfind", rendered)
+            self.assertIn("pop rdi; ret", rendered)
+            self.assertNotIn("pop rsi; ret", rendered)
+
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                self.assertEqual(main([str(elf_path), "--bad-bytes", "0x40", "--format", "json"]), 0)
+            self.assertEqual(json.loads(stdout.getvalue())["gadget_count"], 0)
+
 if __name__ == "__main__":
     unittest.main()
